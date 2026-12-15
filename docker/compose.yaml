@@ -1,0 +1,17 @@
+services:
+  mark-tools:
+    image: ${MARK_TOOLS_IMAGE:?请提供本次发布镜像或加载 release.env}
+    container_name: mark-tools
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./.env:/app/.env:ro
+      - ./logs:/app/logs
+    networks:
+      - mynet
+    stop_grace_period: 30s
+
+networks:
+  mynet:
+    external: true

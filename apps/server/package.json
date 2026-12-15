@@ -1,0 +1,32 @@
+{
+  "name": "@mark-tools/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file=../../.env src/index.ts",
+    "build": "tsup",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "db:push": "drizzle-kit push",
+    "db:generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.14.0",
+    "@mark-tools/shared": "*",
+    "dotenv": "^16.4.7",
+    "drizzle-orm": "^0.41.0",
+    "hono": "^4.7.6",
+    "ioredis": "^5.6.1",
+    "mysql2": "^3.14.0",
+    "nodemailer": "^6.10.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@types/nodemailer": "^6.4.17",
+    "drizzle-kit": "^0.30.6",
+    "tsup": "^8.4.0",
+    "tsx": "^4.19.3"
+  }
+}

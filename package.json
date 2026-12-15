@@ -1,0 +1,21 @@
+{
+  "name": "mark-tools",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,web -c green,cyan \"npm run dev:server\" \"npm run dev:web\"",
+    "dev:server": "npm --workspace @mark-tools/server run dev",
+    "dev:web": "npm --workspace @mark-tools/web run dev",
+    "build": "npm --workspace @mark-tools/shared run build && npm --workspace @mark-tools/web run build && npm --workspace @mark-tools/server run build",
+    "typecheck": "npm --workspaces run typecheck",
+    "db:push": "npm --workspace @mark-tools/server run db:push",
+    "db:generate": "npm --workspace @mark-tools/server run db:generate"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2"
+  }
+}
