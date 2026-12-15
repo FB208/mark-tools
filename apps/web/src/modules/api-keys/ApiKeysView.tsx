@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Check, Copy, Plus } from 'lucide-react';
 import type { ApiKeyItem, CreateApiKeyResponse } from '@mark-tools/shared';
 import { apiRequest, queryClient } from '@/lib/api';
+import { copyText } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -15,6 +16,7 @@ export function ApiKeysView() {
   const [newName, setNewName] = useState('');
   const [createdKey, setCreatedKey] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState(false);
+  const [copiedRowId, setCopiedRowId] = useState<number | null>(null);
   const [leavingId, setLeavingId] = useState<number | null>(null);
 
   const { data, isLoading } = useQuery({
@@ -70,10 +72,21 @@ export function ApiKeysView() {
 
   const handleCopyPlain = async () => {
     if (!createdKey) return;
-    await navigator.clipboard.writeText(createdKey);
+    await copyText(createdKey);
     setCopiedKey(true);
     showToast('已复制到剪贴板');
     setTimeout(() => setCopiedKey(false), 1500);
+  };
+
+  /** 复制列表中的完整 API Key */
+  const handleCopyRow = async (item: ApiKeyItem) => {
+    if (!item.key) return;
+    await copyText(item.key);
+    setCopiedRowId(item.id);
+    showToast('已复制到剪贴板');
+    setTimeout(() => {
+      setCopiedRowId((prev) => (prev === item.id ? null : prev));
+    }, 1500);
   };
 
   const handleDelete = (id: number) => {
@@ -136,7 +149,22 @@ export function ApiKeysView() {
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5">
+              {k.key && (
+                <Button variant="subtle" size="sm" onClick={() => handleCopyRow(k)}>
+                  {copiedRowId === k.id ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[#0d6637]" />
+                      <span>已复制</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>复制</span>
+                    </>
+                  )}
+                </Button>
+              )}
               <Switch
                 checked={k.enabled}
                 ariaLabel="启停密钥"

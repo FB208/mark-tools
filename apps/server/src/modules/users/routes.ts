@@ -19,6 +19,7 @@ adminUserRoutes.get('/', async (c) => {
       email: users.email,
       role: users.role,
       enabled: users.enabled,
+      points: users.points,
       createdAt: users.createdAt,
     })
     .from(users)

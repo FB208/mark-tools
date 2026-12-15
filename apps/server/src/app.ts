@@ -10,6 +10,8 @@ import { authRoutes } from './modules/auth/routes';
 import { emailCodeRoutes } from './modules/email-code/routes';
 import { apiKeyRoutes } from './modules/api-keys/routes';
 import { adminUserRoutes } from './modules/users/routes';
+import { bwgRoutes } from './modules/bwg/routes';
+import { adminPointsRoutes, pointsRoutes } from './modules/points/routes';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 
@@ -35,6 +37,9 @@ export function createApp(): Hono {
   app.route('/api/keys', apiKeyRoutes);
   app.route('/api/admin/users', adminUserRoutes);
   app.route('/api/v1/email/code', emailCodeRoutes);
+  app.route('/api/bwg', bwgRoutes);
+  app.route('/api/points', pointsRoutes);
+  app.route('/api/admin/points', adminPointsRoutes);
 
   // 未命中的 API 返回统一 404
   app.all('/api/*', (c) => c.json({ error: '接口不存在' }, 404));

@@ -16,6 +16,7 @@ export interface SessionUser {
   username: string;
   email: string;
   role: UserRole;
+  points: number;
 }
 
 export interface AuthEnv {
@@ -64,6 +65,7 @@ export const sessionAuth: MiddlewareHandler<AuthEnv> = async (c, next) => {
       email: users.email,
       role: users.role,
       enabled: users.enabled,
+      points: users.points,
     })
     .from(users)
     .where(eq(users.id, Number(userIdStr)))
@@ -79,6 +81,7 @@ export const sessionAuth: MiddlewareHandler<AuthEnv> = async (c, next) => {
     username: user.username,
     email: user.email,
     role: user.role,
+    points: user.points,
   });
   await next();
 };

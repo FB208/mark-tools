@@ -8,6 +8,7 @@ export interface UserInfo {
   email: string;
   role: UserRole;
   enabled: boolean;
+  points: number;
   createdAt: string;
 }
 

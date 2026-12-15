@@ -20,6 +20,7 @@ apiKeyRoutes.get('/', async (c) => {
       id: apiKeys.id,
       name: apiKeys.name,
       keyPrefix: apiKeys.keyPrefix,
+      key: apiKeys.keyValue,
       enabled: apiKeys.enabled,
       lastUsedAt: apiKeys.lastUsedAt,
       createdAt: apiKeys.createdAt,
@@ -45,6 +46,7 @@ apiKeyRoutes.post('/', async (c) => {
       userId: user.id,
       name,
       keyPrefix,
+      keyValue: rawKey,
       keyHash,
       enabled: true,
     })
@@ -57,6 +59,7 @@ apiKeyRoutes.post('/', async (c) => {
         id: inserted.id,
         name,
         keyPrefix,
+        key: rawKey,
         enabled: true,
         lastUsedAt: null,
         createdAt: new Date().toISOString(),

@@ -59,7 +59,7 @@ authRoutes.post('/register', async (c) => {
 
   await createSession(c, inserted.id);
   return c.json({
-    user: { id: inserted.id, username, email: normalizedEmail, role: 'user' as const },
+    user: { id: inserted.id, username, email: normalizedEmail, role: 'user' as const, points: 0 },
   });
 });
 
@@ -82,7 +82,7 @@ authRoutes.post('/login/password', async (c) => {
 
   await createSession(c, user.id);
   return c.json({
-    user: { id: user.id, username: user.username, email: user.email, role: user.role },
+    user: { id: user.id, username: user.username, email: user.email, role: user.role, points: user.points },
   });
 });
 
@@ -126,7 +126,7 @@ authRoutes.post('/login/email', async (c) => {
 
   await createSession(c, user.id);
   return c.json({
-    user: { id: user.id, username: user.username, email: user.email, role: user.role },
+    user: { id: user.id, username: user.username, email: user.email, role: user.role, points: user.points },
   });
 });
 

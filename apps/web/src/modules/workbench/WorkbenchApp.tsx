@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { ArrowUpRight, KeyRound, Mail, Users } from 'lucide-react';
+import { Activity, ArrowUpRight, Coins, KeyRound, Mail, SlidersHorizontal, Users } from 'lucide-react';
+import type { ServiceCostItem } from '@mark-tools/shared';
 import { queryClient } from '@/lib/api';
 import { useCurrentUser } from '@/lib/use-auth';
+import { useServiceCosts } from '@/lib/use-points';
 import { WORKBENCH_MODULES, type WorkbenchModuleItem } from '@/lib/registry';
 import { TopNav } from './TopNav';
+import { PricingBadge } from '@/components/PricingBadge';
 import { Dialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { ToastHost } from '@/components/toast';
@@ -13,10 +16,14 @@ const ICON_MAP = {
   mail: Mail,
   key: KeyRound,
   users: Users,
+  activity: Activity,
+  billing: SlidersHorizontal,
+  points: Coins,
 };
 
 function WorkbenchContent() {
   const { data: user } = useCurrentUser();
+  const { costMap } = useServiceCosts();
   const [search, setSearch] = useState('');
   const [selectedService, setSelectedService] = useState<WorkbenchModuleItem | null>(null);
 
@@ -58,12 +65,15 @@ function WorkbenchContent() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {serviceItems.map((item, idx) => {
                 const Icon = ICON_MAP[item.icon];
+                const pricingItems = (item.serviceKeys ?? [])
+                  .map((k) => costMap.get(k))
+                  .filter((v): v is ServiceCostItem => Boolean(v));
                 return (
                   <div
                     key={item.id}
                     onClick={() => handleCardClick(item)}
                     style={{ ['--i' as string]: idx }}
-                    className="stagger-item mt-surface mt-card-interactive rounded-2xl p-[18px] cursor-pointer flex items-center justify-between gap-4"
+                    className="stagger-item relative hover:z-20 mt-surface mt-card-interactive rounded-2xl p-[18px] cursor-pointer flex items-center justify-between gap-4"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
                       <div className="mt-card-icon w-10 h-10 rounded-xl bg-[#e8f1ec] text-[#0d6637] flex items-center justify-center shrink-0">
@@ -81,7 +91,10 @@ function WorkbenchContent() {
                         )}
                       </div>
                     </div>
-                    <ArrowUpRight className="mt-card-arrow w-4 h-4 text-[#707e76] shrink-0" />
+                    <div className="flex items-center gap-2 shrink-0">
+                      <PricingBadge items={pricingItems} align="right" />
+                      <ArrowUpRight className="mt-card-arrow w-4 h-4 text-[#707e76]" />
+                    </div>
                   </div>
                 );
               })}
@@ -149,6 +162,16 @@ function WorkbenchContent() {
         onClose={() => setSelectedService(null)}
       >
         <div className="space-y-2.5">
+          {selectedService?.serviceKeys && (
+            <div className="flex items-center justify-end">
+              <PricingBadge
+                items={selectedService.serviceKeys
+                  .map((k) => costMap.get(k))
+                  .filter((v): v is ServiceCostItem => Boolean(v))}
+                align="right"
+              />
+            </div>
+          )}
           {selectedService?.endpoint && (
             <div className="bg-[#f4f5f4] rounded-xl p-3 font-mono text-xs text-[#0e1913] space-y-1">
               <div className="text-[#0d6637] font-semibold">{selectedService.endpoint}</div>

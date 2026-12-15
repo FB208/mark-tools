@@ -4,16 +4,25 @@ import { queryClient } from '@/lib/api';
 import { useCurrentUser } from '@/lib/use-auth';
 import { TopNav, type NavKey } from './TopNav';
 import { ApiKeysView } from '../api-keys/ApiKeysView';
+import { BwgView } from '../bwg/BwgView';
+import { BillingAdminView } from '../points/BillingAdminView';
+import { PointsLogsView } from '../points/PointsLogsView';
 import { UsersView } from '../users/UsersView';
 import { ToastHost } from '@/components/toast';
 
-function resolveTab(pathname: string): 'keys' | 'users' {
-  return pathname.startsWith('/app/users') ? 'users' : 'keys';
+type ConsoleTab = 'bwg' | 'keys' | 'points' | 'billing' | 'users';
+
+function resolveTab(pathname: string): ConsoleTab {
+  if (pathname.startsWith('/app/bwg')) return 'bwg';
+  if (pathname.startsWith('/app/points')) return 'points';
+  if (pathname.startsWith('/app/billing')) return 'billing';
+  if (pathname.startsWith('/app/users')) return 'users';
+  return 'keys';
 }
 
 function ConsoleContent() {
   const { data: user, isLoading } = useCurrentUser();
-  const [tab, setTab] = useState<'keys' | 'users'>(() => resolveTab(window.location.pathname));
+  const [tab, setTab] = useState<ConsoleTab>(() => resolveTab(window.location.pathname));
 
   useEffect(() => {
     const onPopState = () => setTab(resolveTab(window.location.pathname));
@@ -32,8 +41,14 @@ function ConsoleContent() {
       window.location.href = '/';
       return;
     }
-    const nextPath = key === 'users' ? '/app/users' : '/app/keys';
-    window.history.pushState({}, '', nextPath);
+    const pathMap: Record<ConsoleTab, string> = {
+      bwg: '/app/bwg',
+      keys: '/app/keys',
+      points: '/app/points',
+      billing: '/app/billing',
+      users: '/app/users',
+    };
+    window.history.pushState({}, '', pathMap[key]);
     setTab(key);
   };
 
@@ -44,7 +59,13 @@ function ConsoleContent() {
   return (
     <div className="min-h-screen flex flex-col">
       <TopNav active={tab} user={user} onNavigate={handleNavigate} />
-      {tab === 'users' && user.role === 'admin' ? (
+      {tab === 'bwg' ? (
+        <BwgView />
+      ) : tab === 'points' ? (
+        <PointsLogsView />
+      ) : tab === 'billing' && user.role === 'admin' ? (
+        <BillingAdminView />
+      ) : tab === 'users' && user.role === 'admin' ? (
         <UsersView currentUserId={user.id} />
       ) : (
         <ApiKeysView />

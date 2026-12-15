@@ -14,6 +14,7 @@ export interface ApiKeyItem {
   id: number;
   name: string;
   keyPrefix: string;
+  key: string | null;
   enabled: boolean;
   lastUsedAt: string | null;
   createdAt: string;

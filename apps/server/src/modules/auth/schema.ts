@@ -15,6 +15,7 @@ export const users = mysqlTable('users', {
   passwordHash: varchar('password_hash', { length: 255 }),
   role: mysqlEnum('role', ['admin', 'user']).notNull().default('user'),
   enabled: boolean('enabled').notNull().default(true),
+  points: int('points').notNull().default(0),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow().onUpdateNow(),
 });
