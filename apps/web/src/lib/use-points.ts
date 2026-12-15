@@ -7,6 +7,7 @@ import { apiRequest } from '@/lib/api';
 export function useServiceCosts() {
   const query = useQuery({
     queryKey: ['points', 'costs'],
+    staleTime: 60_000,
     queryFn: () => apiRequest<{ items: ServiceCostItem[] }>('/api/points/costs'),
   });
 

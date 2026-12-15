@@ -1,16 +1,12 @@
 import { useState } from 'react';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { Activity, ArrowUpRight, Coins, KeyRound, Mail, SlidersHorizontal, Users } from 'lucide-react';
-import type { ServiceCostItem } from '@mark-tools/shared';
-import { queryClient } from '@/lib/api';
-import { useCurrentUser } from '@/lib/use-auth';
+import type { ServiceCostItem, UserInfo } from '@mark-tools/shared';
 import { useServiceCosts } from '@/lib/use-points';
 import { WORKBENCH_MODULES, type WorkbenchModuleItem } from '@/lib/registry';
-import { TopNav } from './TopNav';
+import type { NavKey } from './TopNav';
 import { PricingBadge } from '@/components/PricingBadge';
 import { Dialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { ToastHost } from '@/components/toast';
 
 const ICON_MAP = {
   mail: Mail,
@@ -21,10 +17,24 @@ const ICON_MAP = {
   points: Coins,
 };
 
-function WorkbenchContent() {
-  const { data: user } = useCurrentUser();
+const HREF_TO_NAV: Record<string, NavKey> = {
+  '/': 'home',
+  '/app/bwg': 'bwg',
+  '/app/keys': 'keys',
+  '/app/points': 'points',
+  '/app/billing': 'billing',
+  '/app/users': 'users',
+};
+
+interface WorkbenchViewProps {
+  user: UserInfo | null | undefined;
+  search: string;
+  onNavigate: (key: NavKey) => void;
+}
+
+/** 工作台首页内容视图（与其他标签共享持久化顶栏） */
+export function WorkbenchView({ user, search, onNavigate }: WorkbenchViewProps) {
   const { costMap } = useServiceCosts();
-  const [search, setSearch] = useState('');
   const [selectedService, setSelectedService] = useState<WorkbenchModuleItem | null>(null);
 
   const keyword = search.trim().toLowerCase();
@@ -39,6 +49,11 @@ function WorkbenchContent() {
 
   const handleCardClick = (item: WorkbenchModuleItem) => {
     if (item.href) {
+      const targetKey = HREF_TO_NAV[item.href];
+      if (targetKey) {
+        onNavigate(targetKey);
+        return;
+      }
       window.location.href = item.href;
       return;
     }
@@ -46,9 +61,7 @@ function WorkbenchContent() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <TopNav active="home" user={user} search={search} onSearchChange={setSearch} />
-
+    <>
       <main className="max-w-5xl w-full mx-auto px-6 pt-4 pb-12 space-y-8 flex-1">
         {serviceItems.length > 0 && (
           <section className="space-y-3.5">
@@ -57,9 +70,13 @@ function WorkbenchContent() {
                 <h2 className="text-lg font-semibold tracking-tight text-[#0e1913]">基础服务</h2>
                 <span className="text-xs text-[#707e76]">{serviceItems.length} 项 API</span>
               </div>
-              <a href="/app/keys" className="text-xs text-[#0d6637] hover:underline font-medium">
+              <button
+                type="button"
+                onClick={() => onNavigate('keys')}
+                className="text-xs text-[#0d6637] hover:underline font-medium cursor-pointer"
+              >
                 管理 API Key →
-              </a>
+              </button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -193,24 +210,14 @@ function WorkbenchContent() {
           <Button
             size="sm"
             onClick={() => {
-              window.location.href = '/app/keys';
+              setSelectedService(null);
+              onNavigate('keys');
             }}
           >
             前往 API Key
           </Button>
         </div>
       </Dialog>
-
-      <ToastHost />
-    </div>
-  );
-}
-
-/** 首页工作台入口组件 */
-export function WorkbenchApp() {
-  return (
-    <QueryClientProvider client={queryClient}>
-      <WorkbenchContent />
-    </QueryClientProvider>
+    </>
   );
 }

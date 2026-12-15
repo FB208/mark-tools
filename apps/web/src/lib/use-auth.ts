@@ -6,6 +6,7 @@ import { ApiError, apiRequest } from '@/lib/api';
 export function useCurrentUser() {
   return useQuery<UserInfo | null>({
     queryKey: ['auth', 'me'],
+    staleTime: 30_000,
     queryFn: async () => {
       try {
         const res = await apiRequest<{ user: UserInfo }>('/api/auth/me');

@@ -1,8 +1,8 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { ConsoleApp } from '../../modules/workbench/ConsoleApp';
+import { AppShell } from '../../modules/workbench/AppShell';
 ---
 
 <BaseLayout title="Mark Tools · 管理">
-  <ConsoleApp client:only="react" />
+  <AppShell client:only="react" />
 </BaseLayout>
