@@ -4,7 +4,7 @@ services:
     container_name: mark-tools
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "10003:3000"
     volumes:
       - ./.env:/app/.env:ro
       - ./logs:/app/logs
