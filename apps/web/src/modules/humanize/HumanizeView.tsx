@@ -12,12 +12,71 @@ import { useServiceCosts } from '@/lib/use-points';
 import { copyText } from '@/lib/utils';
 import type { NavKey } from '../workbench/TopNav';
 import { PricingBadge } from '@/components/PricingBadge';
+import {
+  ServiceIntegrationDialog,
+  type ServiceIntegrationDoc,
+} from '@/components/ServiceIntegrationDialog';
 import { Button } from '@/components/ui/button';
-import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { showToast } from '@/components/toast';
 
 const MAX_TEXT_LENGTH = 30000;
+
+const HUMANIZE_PARAMS = [
+  {
+    name: 'text',
+    type: 'string',
+    required: true,
+    description: '待改写的原始文本，长度 1 ~ 30000 字',
+  },
+  {
+    name: 'style',
+    type: 'string',
+    defaultValue: 'natural',
+    description:
+      '改写风格：natural（自然通用）、casual（口语轻松）、professional（专业干练）、media（自媒体/微信公众号，允许调整结构、意译及适度增删）',
+  },
+  {
+    name: 'requirement',
+    type: 'string',
+    description: '额外改写要求（最多 500 字），如指定语气、保留特定术语等',
+  },
+];
+
+const HUMANIZE_INTEGRATION_DOC: ServiceIntegrationDoc = {
+  title: '去AI味儿',
+  serviceKeys: ['humanize_text'],
+  mcp: {
+    toolName: 'humanize_text',
+    description: '改写文本去除 AI 写作痕迹，支持多档风格与额外要求',
+    params: HUMANIZE_PARAMS,
+  },
+  restApis: [
+    {
+      title: '文本去 AI 味儿改写',
+      method: 'POST',
+      path: '/api/v1/humanize',
+      params: HUMANIZE_PARAMS,
+      requestExample: {
+        text: '待改写文本',
+        style: 'natural',
+        requirement: '语气轻松一点',
+      },
+      responseExample: {
+        text: '改写后的自然文本',
+        model: 'anthropic/claude-haiku-5.5',
+        usage: { inputTokens: 320, cachedTokens: 0, outputTokens: 280 },
+        pointsCost: 2,
+      },
+      responseFields: [
+        { name: 'text', type: 'string', description: '改写完成后的正文文本' },
+        { name: 'model', type: 'string', description: '本次实际调用的 AI 模型标识' },
+        { name: 'usage', type: 'object', description: '本次消耗的输入 / 缓存 / 输出 Token 统计' },
+        { name: 'pointsCost', type: 'number', description: '本次实际扣除的点数' },
+      ],
+    },
+  ],
+};
 
 interface HumanizeViewProps {
   onNavigate: (key: NavKey) => void;
@@ -66,12 +125,6 @@ export function HumanizeView({ onNavigate }: HumanizeViewProps) {
     setCopied(true);
     showToast('已复制');
     window.setTimeout(() => setCopied(false), 1500);
-  };
-
-  /** 复制接入示例片段 */
-  const handleCopySnippet = async (content: string) => {
-    await copyText(content);
-    showToast('已复制');
   };
 
   /** 发起流式去 AI 味儿请求并消费 SSE 事件 */
@@ -148,27 +201,6 @@ export function HumanizeView({ onNavigate }: HumanizeViewProps) {
       setStreaming(false);
     }
   };
-
-  const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  const apiSnippet = `curl -X POST ${origin}/api/v1/humanize \\
-  -H "Authorization: Bearer mt_xxxx" \\
-  -H "Content-Type: application/json" \\
-  -d '{"text": "待改写文本", "style": "natural"}'`;
-
-  const mcpSnippet = JSON.stringify(
-    {
-      mcpServers: {
-        'mark-tools': {
-          url: `${origin}/api/mcp`,
-          headers: {
-            Authorization: 'Bearer mt_xxxx',
-          },
-        },
-      },
-    },
-    null,
-    2,
-  );
 
   return (
     <>
@@ -324,59 +356,12 @@ export function HumanizeView({ onNavigate }: HumanizeViewProps) {
         </div>
       </main>
 
-      <Dialog open={guideOpen} title="接入方式" onClose={() => setGuideOpen(false)}>
-        <div className="space-y-3.5">
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#0e1913]">REST API</span>
-              <button
-                type="button"
-                onClick={() => void handleCopySnippet(apiSnippet)}
-                className="text-xs text-[#0d6637] hover:underline inline-flex items-center gap-1 cursor-pointer"
-              >
-                <Copy className="w-3 h-3" />
-                <span>复制</span>
-              </button>
-            </div>
-            <pre className="bg-[#f4f5f4] rounded-xl p-3 font-mono text-[11px] text-[#0e1913] overflow-x-auto whitespace-pre-wrap break-all">
-              {apiSnippet}
-            </pre>
-          </div>
-
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#0e1913]">MCP · humanize_text</span>
-              <button
-                type="button"
-                onClick={() => void handleCopySnippet(mcpSnippet)}
-                className="text-xs text-[#0d6637] hover:underline inline-flex items-center gap-1 cursor-pointer"
-              >
-                <Copy className="w-3 h-3" />
-                <span>复制</span>
-              </button>
-            </div>
-            <pre className="bg-[#f4f5f4] rounded-xl p-3 font-mono text-[11px] text-[#0e1913] overflow-x-auto whitespace-pre">
-              {mcpSnippet}
-            </pre>
-          </div>
-
-          <div className="flex justify-end gap-2 pt-1">
-            <Button type="button" variant="subtle" size="sm" onClick={() => setGuideOpen(false)}>
-              关闭
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => {
-                setGuideOpen(false);
-                onNavigate('keys');
-              }}
-            >
-              前往 API Key
-            </Button>
-          </div>
-        </div>
-      </Dialog>
+      <ServiceIntegrationDialog
+        open={guideOpen}
+        doc={HUMANIZE_INTEGRATION_DOC}
+        onClose={() => setGuideOpen(false)}
+        onNavigateKeys={() => onNavigate('keys')}
+      />
     </>
   );
 }

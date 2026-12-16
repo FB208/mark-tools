@@ -5,8 +5,10 @@ import { useServiceCosts } from '@/lib/use-points';
 import { WORKBENCH_MODULES, type WorkbenchModuleItem } from '@/lib/registry';
 import type { NavKey } from './TopNav';
 import { PricingBadge } from '@/components/PricingBadge';
-import { Dialog } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+import {
+  ServiceIntegrationDialog,
+  type ServiceIntegrationDoc,
+} from '@/components/ServiceIntegrationDialog';
 
 const ICON_MAP = {
   mail: Mail,
@@ -19,6 +21,49 @@ const HREF_TO_NAV: Record<string, NavKey> = {
   '/app/humanize': 'humanize',
 };
 
+const EMAIL_CODE_INTEGRATION_DOC: ServiceIntegrationDoc = {
+  title: '邮件验证码',
+  serviceKeys: ['email_send'],
+  restApis: [
+    {
+      title: '发送验证码',
+      method: 'POST',
+      path: '/api/v1/email/code/send',
+      params: [
+        {
+          name: 'email',
+          type: 'string',
+          required: true,
+          description: '接收 6 位数字验证码的邮箱地址（同邮箱 60 秒频控，验证码 5 分钟有效）',
+        },
+      ],
+      requestExample: { email: 'user@example.com' },
+      responseExample: { sent: true, expiresIn: 300 },
+      responseFields: [
+        { name: 'sent', type: 'boolean', description: '是否发送成功' },
+        { name: 'expiresIn', type: 'number', description: '验证码有效期（秒）' },
+      ],
+    },
+    {
+      title: '核验验证码',
+      method: 'POST',
+      path: '/api/v1/email/code/verify',
+      params: [
+        { name: 'email', type: 'string', required: true, description: '此前接收验证码的邮箱地址' },
+        {
+          name: 'code',
+          type: 'string',
+          required: true,
+          description: '6 位数字验证码（核验成功后立即销毁，一次性有效）',
+        },
+      ],
+      requestExample: { email: 'user@example.com', code: '123456' },
+      responseExample: { valid: true },
+      responseFields: [{ name: 'valid', type: 'boolean', description: '验证码是否核验通过' }],
+    },
+  ],
+};
+
 interface WorkbenchViewProps {
   search: string;
   onNavigate: (key: NavKey) => void;
@@ -27,7 +72,7 @@ interface WorkbenchViewProps {
 /** 工作台首页内容视图（仅展示面向用户的使用功能） */
 export function WorkbenchView({ search, onNavigate }: WorkbenchViewProps) {
   const { costMap } = useServiceCosts();
-  const [selectedService, setSelectedService] = useState<WorkbenchModuleItem | null>(null);
+  const [emailGuideOpen, setEmailGuideOpen] = useState(false);
 
   const keyword = search.trim().toLowerCase();
   const visibleModules = WORKBENCH_MODULES.filter((m) => {
@@ -45,7 +90,9 @@ export function WorkbenchView({ search, onNavigate }: WorkbenchViewProps) {
       window.location.href = item.href;
       return;
     }
-    setSelectedService(item);
+    if (item.id === 'email-code') {
+      setEmailGuideOpen(true);
+    }
   };
 
   return (
@@ -105,51 +152,12 @@ export function WorkbenchView({ search, onNavigate }: WorkbenchViewProps) {
         )}
       </main>
 
-      <Dialog
-        open={Boolean(selectedService)}
-        title={selectedService?.name ?? ''}
-        onClose={() => setSelectedService(null)}
-      >
-        <div className="space-y-2.5">
-          {selectedService?.serviceKeys && (
-            <div className="flex items-center justify-end">
-              <PricingBadge
-                items={selectedService.serviceKeys
-                  .map((k) => costMap.get(k))
-                  .filter((v): v is ServiceCostItem => Boolean(v))}
-                align="right"
-              />
-            </div>
-          )}
-          {selectedService?.endpoint && (
-            <div className="bg-[#f4f5f4] rounded-xl p-3 font-mono text-xs text-[#0e1913] space-y-1">
-              <div className="text-[#0d6637] font-semibold">{selectedService.endpoint}</div>
-              <div className="text-[#505e56]">Authorization: Bearer mt_xxxx</div>
-              <div className="text-[#505e56]">{`{"email": "user@example.com"}`}</div>
-            </div>
-          )}
-          {selectedService?.verifyEndpoint && (
-            <div className="bg-[#f4f5f4] rounded-xl p-3 font-mono text-xs text-[#0e1913] space-y-1">
-              <div className="text-[#0d6637] font-semibold">{selectedService.verifyEndpoint}</div>
-              <div className="text-[#505e56]">{`{"email": "user@example.com", "code": "123456"}`}</div>
-            </div>
-          )}
-        </div>
-        <div className="flex justify-end gap-2 pt-1">
-          <Button variant="subtle" size="sm" onClick={() => setSelectedService(null)}>
-            关闭
-          </Button>
-          <Button
-            size="sm"
-            onClick={() => {
-              setSelectedService(null);
-              onNavigate('keys');
-            }}
-          >
-            前往 API Key
-          </Button>
-        </div>
-      </Dialog>
+      <ServiceIntegrationDialog
+        open={emailGuideOpen}
+        doc={EMAIL_CODE_INTEGRATION_DOC}
+        onClose={() => setEmailGuideOpen(false)}
+        onNavigateKeys={() => onNavigate('keys')}
+      />
     </>
   );
 }

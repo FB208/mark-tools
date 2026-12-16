@@ -51,7 +51,7 @@ function resolveNav(pathname: string): NavKey {
 }
 
 function AppShellContent() {
-  const { data: user, isLoading } = useCurrentUser();
+  const { data: user, isLoading, isError, refetch } = useCurrentUser();
   const [active, setActive] = useState<NavKey>(() => resolveNav(window.location.pathname));
   const [search, setSearch] = useState('');
 
@@ -66,13 +66,13 @@ function AppShellContent() {
   }, [active]);
 
   useEffect(() => {
-    if (active !== 'home' && !isLoading && !user) {
+    if (active !== 'home' && user === null) {
       window.location.href = '/login';
     }
-  }, [active, isLoading, user]);
+  }, [active, user]);
 
   const handleNavigate = (key: NavKey) => {
-    if (key !== 'home' && !isLoading && !user) {
+    if (key !== 'home' && user === null) {
       window.location.href = '/login';
       return;
     }
@@ -86,6 +86,20 @@ function AppShellContent() {
   const renderContent = () => {
     if (active === 'home') {
       return <WorkbenchView search={search} onNavigate={handleNavigate} />;
+    }
+    if (isError) {
+      return (
+        <div className="flex-1 flex flex-col items-center justify-center gap-2.5 text-xs text-[#707e76]">
+          <span>服务连接失败</span>
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="px-3 py-1.5 rounded-full bg-[#e8f1ec] text-[#0d6637] font-medium hover:bg-[#dce9e2] transition cursor-pointer"
+          >
+            重试
+          </button>
+        </div>
+      );
     }
     if (isLoading || !user) {
       return (

@@ -7,6 +7,8 @@ export function useCurrentUser() {
   return useQuery<UserInfo | null>({
     queryKey: ['auth', 'me'],
     staleTime: 30_000,
+    retry: 10,
+    retryDelay: 1000,
     queryFn: async () => {
       try {
         const res = await apiRequest<{ user: UserInfo }>('/api/auth/me');

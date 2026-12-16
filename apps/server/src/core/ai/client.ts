@@ -255,12 +255,14 @@ async function finalizeTurn(
     await appendAiSessionHistory(options.userId, options.sessionId, turnItems);
   }
 
-  const pointsCost = await deductAiTokens(
-    options.userId,
-    options.serviceKey,
-    totalUsage,
-    options.remark,
-  );
+  const pointsCost = options.skipBilling
+    ? 0
+    : await deductAiTokens(
+        options.userId,
+        options.serviceKey,
+        totalUsage,
+        options.remark,
+      );
 
   return {
     text,

@@ -77,6 +77,8 @@ export interface AiCallOptions {
   maxToolRounds?: number;
   /** 写入点数流水的备注 */
   remark?: string;
+  /** 为 true 时跳过内部扣点，由上层多步流程汇总后统一扣费 */
+  skipBilling?: boolean;
   /** 可选取消信号 */
   signal?: AbortSignal;
 }

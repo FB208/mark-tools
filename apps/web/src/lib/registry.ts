@@ -6,7 +6,6 @@ export interface WorkbenchModuleItem {
   icon: 'mail' | 'activity' | 'sparkles';
   href?: string;
   endpoint?: string;
-  verifyEndpoint?: string;
   serviceKeys?: string[];
 }
 
@@ -20,7 +19,6 @@ export const WORKBENCH_MODULES: WorkbenchModuleItem[] = [
     status: '运行中',
     icon: 'mail',
     endpoint: 'POST /api/v1/email/code/send',
-    verifyEndpoint: 'POST /api/v1/email/code/verify',
     serviceKeys: ['email_send'],
   },
   {

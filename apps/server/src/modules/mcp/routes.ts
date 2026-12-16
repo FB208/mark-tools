@@ -23,7 +23,7 @@ function registerMcpTools(server: McpServer, userId: number, signal: AbortSignal
         style: z
           .enum(HUMANIZE_STYLES)
           .default('natural')
-          .describe('改写风格：natural(自然通用)、casual(口语轻松)、professional(专业干练)、media(自媒体)'),
+          .describe('改写风格：natural(自然通用)、casual(口语轻松)、professional(专业干练)、media(自媒体/微信公众号，允许调整文案、翻译与表达方式)'),
         requirement: z
           .string()
           .trim()
