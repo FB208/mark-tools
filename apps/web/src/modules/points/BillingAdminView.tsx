@@ -1,64 +1,72 @@
 import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import {
+  AI_REASONING_EFFORTS,
+  formatAiTokenPricing,
   formatServiceCost,
+  type AiModelItem,
+  type AiReasoningEffort,
   type AiTokenPricing,
   type PerCallPricing,
   type ServiceCostItem,
-  type ServicePricing,
+  type UpdateServiceCostInput,
 } from '@mark-tools/shared';
 import { apiRequest, queryClient } from '@/lib/api';
-import { useServiceCosts } from '@/lib/use-points';
+import { useAiModels, useServiceCosts } from '@/lib/use-points';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { showToast } from '@/components/toast';
 
-/** 单条服务计费编辑行（按 billingType 渲染不同输入表单） */
-function ServiceCostRow({ item, idx }: { item: ServiceCostItem; idx: number }) {
+/** 单条服务计费与 AI 配置编辑行（按次填点数，AI 服务选模型 + 思考强度 + 倍率） */
+function ServiceCostRow({
+  item,
+  idx,
+  models,
+}: {
+  item: ServiceCostItem;
+  idx: number;
+  models: AiModelItem[];
+}) {
   const [cost, setCost] = useState(
     item.billingType === 'per_call' ? String((item.pricing as PerCallPricing).cost) : '0',
   );
-  const [unitSize, setUnitSize] = useState<1000 | 1000000>(
-    item.billingType === 'ai_token' ? (item.pricing as AiTokenPricing).unitSize : 1000000,
+  const [model, setModel] = useState(item.model ?? '');
+  const [reasoningEffort, setReasoningEffort] = useState<AiReasoningEffort | ''>(
+    item.reasoningEffort ?? '',
   );
-  const [inputCost, setInputCost] = useState(
-    item.billingType === 'ai_token' ? String((item.pricing as AiTokenPricing).inputCost) : '0',
-  );
-  const [cacheCost, setCacheCost] = useState(
-    item.billingType === 'ai_token' ? String((item.pricing as AiTokenPricing).cacheCost) : '0',
-  );
-  const [outputCost, setOutputCost] = useState(
-    item.billingType === 'ai_token' ? String((item.pricing as AiTokenPricing).outputCost) : '0',
-  );
+  const [multiplierInput, setMultiplierInput] = useState(String(item.priceMultiplier ?? 1));
 
   useEffect(() => {
     if (item.billingType === 'per_call') {
       setCost(String((item.pricing as PerCallPricing).cost));
     } else {
-      const p = item.pricing as AiTokenPricing;
-      setUnitSize(p.unitSize);
-      setInputCost(String(p.inputCost));
-      setCacheCost(String(p.cacheCost));
-      setOutputCost(String(p.outputCost));
+      setModel(item.model ?? '');
+      setReasoningEffort(item.reasoningEffort ?? '');
+      setMultiplierInput(String(item.priceMultiplier ?? 1));
     }
   }, [item]);
 
   const saveMutation = useMutation({
-    mutationFn: (pricing: ServicePricing) =>
+    mutationFn: (payload: UpdateServiceCostInput) =>
       apiRequest<{ item: ServiceCostItem }>(`/api/admin/points/costs/${item.serviceKey}`, {
         method: 'PATCH',
-        body: JSON.stringify({
-          billingType: item.billingType,
-          pricing,
-        }),
+        body: JSON.stringify(payload),
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['points', 'costs'] });
-      showToast(`已更新「${item.name}」计费`);
+      showToast(`已更新「${item.name}」配置`);
     },
     onError: (err: Error) => showToast(err.message),
   });
 
+  const selectedModel = models.find((m) => m.model === model);
+  const parsedMultiplier = Number(multiplierInput);
+  const previewPricing: AiTokenPricing | null =
+    item.billingType === 'ai_token'
+      ? (selectedModel?.pricing ?? (item.pricing as AiTokenPricing))
+      : null;
+
+  /** 校验并保存计费配置 */
   const handleSave = () => {
     if (item.billingType === 'per_call') {
       const parsed = Number.parseInt(cost, 10);
@@ -66,22 +74,30 @@ function ServiceCostRow({ item, idx }: { item: ServiceCostItem; idx: number }) {
         showToast('请输入非负整数');
         return;
       }
-      saveMutation.mutate({ cost: parsed });
+      saveMutation.mutate({ billingType: 'per_call', pricing: { cost: parsed } });
       return;
     }
 
-    const inVal = Number.parseInt(inputCost, 10);
-    const cacheVal = Number.parseInt(cacheCost, 10);
-    const outVal = Number.parseInt(outputCost, 10);
-    if ([inVal, cacheVal, outVal].some((n) => Number.isNaN(n) || n < 0)) {
-      showToast('各项单价必须为非负整数');
+    if (!model) {
+      showToast('请选择模型');
       return;
     }
+
+    if (
+      !Number.isFinite(parsedMultiplier) ||
+      parsedMultiplier < 0 ||
+      parsedMultiplier > 1000 ||
+      Math.abs(parsedMultiplier * 100 - Math.round(parsedMultiplier * 100)) >= 1e-6
+    ) {
+      showToast('倍率需为 0~1000，最多两位小数');
+      return;
+    }
+
     saveMutation.mutate({
-      unitSize,
-      inputCost: inVal,
-      cacheCost: cacheVal,
-      outputCost: outVal,
+      billingType: 'ai_token',
+      model,
+      reasoningEffort: reasoningEffort || null,
+      priceMultiplier: Math.round(parsedMultiplier * 100) / 100,
     });
   };
 
@@ -98,8 +114,18 @@ function ServiceCostRow({ item, idx }: { item: ServiceCostItem; idx: number }) {
               {item.billingType === 'per_call' ? '按次' : 'AI Token'}
             </span>
           </div>
-          <div className="flex items-center gap-2 text-xs text-[#707e76]">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[#707e76]">
             <span className="font-mono">{item.serviceKey}</span>
+            {item.billingType === 'ai_token' && item.model && (
+              <>
+                <span>·</span>
+                <span className="font-mono text-[#0e1913]">
+                  {item.model}
+                  {item.reasoningEffort ? ` (${item.reasoningEffort})` : ''}
+                  {item.priceMultiplier !== 1 ? ` ×${item.priceMultiplier}` : ''}
+                </span>
+              </>
+            )}
             <span>·</span>
             <span>当前 {formatServiceCost(item)}</span>
           </div>
@@ -124,66 +150,68 @@ function ServiceCostRow({ item, idx }: { item: ServiceCostItem; idx: number }) {
       </div>
 
       {item.billingType === 'ai_token' && (
-        <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="space-y-1">
-              <div className="text-[11px] text-[#707e76]">计费单位</div>
-              <div className="inline-flex bg-[#eff1ef] p-0.5 rounded-lg text-xs">
-                {([1000, 1000000] as const).map((u) => (
-                  <button
-                    key={u}
-                    type="button"
-                    onClick={() => setUnitSize(u)}
-                    className={`px-2.5 py-1 rounded-md cursor-pointer transition ${
-                      unitSize === u ? 'bg-white text-[#0e1913] shadow-xs font-medium' : 'text-[#505e56]'
-                    }`}
-                  >
-                    {u === 1000000 ? '1M Token' : '1K Token'}
-                  </button>
-                ))}
+        <div className="space-y-2 pt-1">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="space-y-1">
+                <div className="text-[11px] text-[#707e76]">模型</div>
+                <select
+                  value={model}
+                  onChange={(e) => setModel(e.target.value)}
+                  className="h-8 min-w-44 px-2.5 rounded-lg border border-[#0e1913]/12 bg-white text-xs text-[#0e1913] focus:outline-none focus:border-[#0d6637]"
+                >
+                  {!selectedModel && model && <option value={model}>{model}</option>}
+                  {models.map((m) => (
+                    <option key={m.model} value={m.model}>
+                      {m.name} ({m.model})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <div className="text-[11px] text-[#707e76]">思考强度</div>
+                <select
+                  value={reasoningEffort}
+                  onChange={(e) => setReasoningEffort(e.target.value as AiReasoningEffort | '')}
+                  className="h-8 px-2.5 rounded-lg border border-[#0e1913]/12 bg-white text-xs text-[#0e1913] focus:outline-none focus:border-[#0d6637]"
+                >
+                  <option value="">默认</option>
+                  {AI_REASONING_EFFORTS.map((effort) => (
+                    <option key={effort} value={effort}>
+                      {effort}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <div className="text-[11px] text-[#707e76]">倍率</div>
+                <div className="flex items-center gap-1.5">
+                  <Input
+                    type="number"
+                    min={0}
+                    max={1000}
+                    step="0.01"
+                    value={multiplierInput}
+                    onChange={(e) => setMultiplierInput(e.target.value)}
+                    className="w-24 h-8 text-xs font-mono text-right"
+                  />
+                  <span className="text-xs text-[#707e76]">倍</span>
+                </div>
               </div>
             </div>
 
-            <div className="space-y-1">
-              <div className="text-[11px] text-[#707e76]">输入</div>
-              <Input
-                type="number"
-                min={0}
-                step={1}
-                value={inputCost}
-                onChange={(e) => setInputCost(e.target.value)}
-                className="w-24 h-8 text-xs font-mono"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <div className="text-[11px] text-[#707e76]">缓存</div>
-              <Input
-                type="number"
-                min={0}
-                step={1}
-                value={cacheCost}
-                onChange={(e) => setCacheCost(e.target.value)}
-                className="w-24 h-8 text-xs font-mono"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <div className="text-[11px] text-[#707e76]">输出</div>
-              <Input
-                type="number"
-                min={0}
-                step={1}
-                value={outputCost}
-                onChange={(e) => setOutputCost(e.target.value)}
-                className="w-24 h-8 text-xs font-mono"
-              />
-            </div>
+            <Button size="sm" disabled={saveMutation.isPending} onClick={handleSave}>
+              保存
+            </Button>
           </div>
 
-          <Button size="sm" disabled={saveMutation.isPending} onClick={handleSave}>
-            保存
-          </Button>
+          {previewPricing && Number.isFinite(parsedMultiplier) && parsedMultiplier >= 0 && (
+            <div className="text-[11px] text-[#707e76]">
+              折算单价：{formatAiTokenPricing(previewPricing, parsedMultiplier)}
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -193,21 +221,19 @@ function ServiceCostRow({ item, idx }: { item: ServiceCostItem; idx: number }) {
 /** 管理员计费管理视图 */
 export function BillingAdminView() {
   const { items, isLoading } = useServiceCosts();
+  const { items: models } = useAiModels();
 
   return (
-    <main className="max-w-4xl w-full mx-auto px-6 pt-4 pb-12 space-y-5">
-      <div className="flex items-baseline gap-2.5">
-        <h2 className="text-lg font-semibold tracking-tight text-[#0e1913]">计费管理</h2>
-        <span className="text-xs text-[#707e76]">{items.length} 项服务</span>
-      </div>
+    <section className="space-y-3">
+      <div className="text-xs text-[#707e76]">共 {items.length} 项服务</div>
 
       <div className="mt-surface rounded-2xl overflow-hidden divide-y divide-[#0e1913]/[0.06]">
         {isLoading && <div className="p-8 text-center text-xs text-[#707e76]">加载中...</div>}
 
         {items.map((item, idx) => (
-          <ServiceCostRow key={item.serviceKey} item={item} idx={idx} />
+          <ServiceCostRow key={item.serviceKey} item={item} idx={idx} models={models} />
         ))}
       </div>
-    </main>
+    </section>
   );
 }

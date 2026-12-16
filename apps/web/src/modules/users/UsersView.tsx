@@ -70,11 +70,8 @@ export function UsersView({ currentUserId }: { currentUserId: number }) {
   const items = data?.items ?? [];
 
   return (
-    <main className="max-w-4xl w-full mx-auto px-6 pt-4 pb-12 space-y-5">
-      <div className="flex items-baseline gap-2.5">
-        <h2 className="text-lg font-semibold tracking-tight text-[#0e1913]">用户管理</h2>
-        <span className="text-xs text-[#707e76]">{items.length} 位用户</span>
-      </div>
+    <section className="space-y-3">
+      <div className="text-xs text-[#707e76]">共 {items.length} 位用户</div>
 
       <div className="mt-surface rounded-2xl overflow-hidden divide-y divide-[#0e1913]/[0.06]">
         {isLoading && <div className="p-8 text-center text-xs text-[#707e76]">加载中...</div>}
@@ -194,6 +191,6 @@ export function UsersView({ currentUserId }: { currentUserId: number }) {
           </div>
         </form>
       </Dialog>
-    </main>
+    </section>
   );
 }

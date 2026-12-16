@@ -1,6 +1,7 @@
 import { eq, or } from 'drizzle-orm';
 import { Hono } from 'hono';
 import {
+  changePasswordSchema,
   loginEmailSchema,
   loginPasswordSchema,
   registerSchema,
@@ -137,4 +138,22 @@ authRoutes.post('/logout', async (c) => {
 
 authRoutes.get('/me', sessionAuth, (c) => {
   return c.json({ user: c.get('user') });
+});
+
+/** 当前登录用户通过邮箱验证码修改密码 */
+authRoutes.post('/password', sessionAuth, async (c) => {
+  const { code, newPassword } = await parseBody(c, changePasswordSchema);
+  const currentUser = c.get('user');
+
+  const ok = await verifyEmailCode(currentUser.email, code);
+  if (!ok) {
+    throw new AppError(400, '验证码无效或已过期');
+  }
+
+  await db
+    .update(users)
+    .set({ passwordHash: hashPassword(newPassword) })
+    .where(eq(users.id, currentUser.id));
+
+  return c.json({ ok: true });
 });

@@ -25,7 +25,14 @@ export const loginEmailSchema = z.object({
   code: z.string().trim().length(6, '验证码为 6 位数字'),
 });
 
+/** 修改密码入参校验（通过当前账号邮箱验证码校验） */
+export const changePasswordSchema = z.object({
+  code: z.string().trim().length(6, '验证码为 6 位数字'),
+  newPassword: z.string().min(1, '请输入新密码'),
+});
+
 export type SendAuthCodeInput = z.infer<typeof sendAuthCodeSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginPasswordInput = z.infer<typeof loginPasswordSchema>;
 export type LoginEmailInput = z.infer<typeof loginEmailSchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;

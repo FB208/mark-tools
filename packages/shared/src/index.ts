@@ -4,3 +4,5 @@ export * from './api-key';
 export * from './user';
 export * from './bwg';
 export * from './points';
+export * from './ai-test';
+export * from './humanize';

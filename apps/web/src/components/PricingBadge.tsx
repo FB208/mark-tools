@@ -1,5 +1,10 @@
 import { Coins } from 'lucide-react';
-import type { AiTokenPricing, PerCallPricing, ServiceCostItem } from '@mark-tools/shared';
+import {
+  formatScaledCost,
+  type AiTokenPricing,
+  type PerCallPricing,
+  type ServiceCostItem,
+} from '@mark-tools/shared';
 
 interface PricingBadgeProps {
   items: ServiceCostItem[];
@@ -46,24 +51,37 @@ export function PricingBadge({ items, align = 'right' }: PricingBadgeProps) {
 
             const { unitSize, inputCost, cacheCost, outputCost } = item.pricing as AiTokenPricing;
             const unit = unitSize === 1000000 ? '1M Token' : '1K Token';
+            const mult = item.priceMultiplier ?? 1;
             return (
               <div key={item.serviceKey} className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[#0e1913] font-medium">{item.name}</span>
                   <span className="text-[11px] text-[#707e76]">每 {unit}</span>
                 </div>
+                {item.model && (
+                  <div className="text-[11px] font-mono text-[#707e76]">
+                    {item.model}
+                    {mult !== 1 ? ` · ×${mult}` : ''}
+                  </div>
+                )}
                 <div className="grid grid-cols-3 gap-1.5 bg-[#f4f5f4] rounded-lg p-2 text-center">
                   <div>
                     <div className="text-[10px] text-[#707e76]">输入</div>
-                    <div className="font-mono font-semibold text-[#0e1913]">{inputCost} 点</div>
+                    <div className="font-mono font-semibold text-[#0e1913]">
+                      {formatScaledCost(inputCost, mult)} 点
+                    </div>
                   </div>
                   <div>
                     <div className="text-[10px] text-[#707e76]">缓存</div>
-                    <div className="font-mono font-semibold text-[#0e1913]">{cacheCost} 点</div>
+                    <div className="font-mono font-semibold text-[#0e1913]">
+                      {formatScaledCost(cacheCost, mult)} 点
+                    </div>
                   </div>
                   <div>
                     <div className="text-[10px] text-[#707e76]">输出</div>
-                    <div className="font-mono font-semibold text-[#0e1913]">{outputCost} 点</div>
+                    <div className="font-mono font-semibold text-[#0e1913]">
+                      {formatScaledCost(outputCost, mult)} 点
+                    </div>
                   </div>
                 </div>
               </div>

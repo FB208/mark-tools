@@ -14,6 +14,16 @@ const envSchema = z.object({
   ADMIN_EMAIL: z.string().email().optional(),
   ADMIN_PASSWORD: z.string().min(6).optional(),
   WEB_DIST_DIR: z.string().optional(),
+  OPENAI_BASE_URL: z
+    .string()
+    .trim()
+    .transform((v) => v || undefined)
+    .optional(),
+  OPENAI_API_KEY: z
+    .string()
+    .trim()
+    .transform((v) => v || undefined)
+    .optional(),
 });
 
 /** 启动时单次解析并校验环境变量 */

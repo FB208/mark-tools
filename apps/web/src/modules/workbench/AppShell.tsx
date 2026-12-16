@@ -6,36 +6,46 @@ import { TopNav, type NavKey } from './TopNav';
 import { WorkbenchView } from './WorkbenchView';
 import { ApiKeysView } from '../api-keys/ApiKeysView';
 import { BwgView } from '../bwg/BwgView';
-import { BillingAdminView } from '../points/BillingAdminView';
+import { HumanizeView } from '../humanize/HumanizeView';
 import { PointsLogsView } from '../points/PointsLogsView';
-import { UsersView } from '../users/UsersView';
+import { SystemAdminView } from '../admin/SystemAdminView';
+import { TestFeaturesView } from '../ai-test/TestFeaturesView';
 import { ToastHost } from '@/components/toast';
 
 const NAV_PATHS: Record<NavKey, string> = {
   home: '/',
   bwg: '/app/bwg',
+  humanize: '/app/humanize',
   keys: '/app/keys',
   points: '/app/points',
-  billing: '/app/billing',
-  users: '/app/users',
+  'test-chat': '/app/test/chat',
+  'admin-users': '/app/admin/users',
+  'admin-models': '/app/admin/models',
+  'admin-billing': '/app/admin/billing',
 };
 
 const NAV_TITLES: Record<NavKey, string> = {
   home: 'Mark Tools · 工作台',
   bwg: 'Mark Tools · 搬瓦工流量',
+  humanize: 'Mark Tools · 去AI味儿',
   keys: 'Mark Tools · API Key',
   points: 'Mark Tools · 点数流水',
-  billing: 'Mark Tools · 计费管理',
-  users: 'Mark Tools · 用户管理',
+  'test-chat': 'Mark Tools · 测试功能 · 对话测试',
+  'admin-users': 'Mark Tools · 系统管理 · 用户管理',
+  'admin-models': 'Mark Tools · 系统管理 · 模型管理',
+  'admin-billing': 'Mark Tools · 系统管理 · 计费管理',
 };
 
-/** 根据当前 URL 路径解析激活标签 */
+/** 根据当前 URL 路径解析激活页面 */
 function resolveNav(pathname: string): NavKey {
   if (pathname === '/' || pathname === '') return 'home';
   if (pathname.startsWith('/app/bwg')) return 'bwg';
+  if (pathname.startsWith('/app/humanize')) return 'humanize';
   if (pathname.startsWith('/app/points')) return 'points';
-  if (pathname.startsWith('/app/billing')) return 'billing';
-  if (pathname.startsWith('/app/users')) return 'users';
+  if (pathname.startsWith('/app/test')) return 'test-chat';
+  if (pathname.startsWith('/app/admin/models')) return 'admin-models';
+  if (pathname.startsWith('/app/admin/billing')) return 'admin-billing';
+  if (pathname.startsWith('/app/admin')) return 'admin-users';
   if (pathname.startsWith('/app/keys') || pathname.startsWith('/app')) return 'keys';
   return 'home';
 }
@@ -75,7 +85,7 @@ function AppShellContent() {
 
   const renderContent = () => {
     if (active === 'home') {
-      return <WorkbenchView user={user} search={search} onNavigate={handleNavigate} />;
+      return <WorkbenchView search={search} onNavigate={handleNavigate} />;
     }
     if (isLoading || !user) {
       return (
@@ -85,9 +95,26 @@ function AppShellContent() {
       );
     }
     if (active === 'bwg') return <BwgView />;
+    if (active === 'humanize') return <HumanizeView onNavigate={handleNavigate} />;
     if (active === 'points') return <PointsLogsView />;
-    if (active === 'billing' && user.role === 'admin') return <BillingAdminView />;
-    if (active === 'users' && user.role === 'admin') return <UsersView currentUserId={user.id} />;
+    if (active === 'test-chat') {
+      if (user.role !== 'admin') {
+        return <WorkbenchView search={search} onNavigate={handleNavigate} />;
+      }
+      return <TestFeaturesView active={active} onNavigate={handleNavigate} />;
+    }
+    if (active === 'admin-users' || active === 'admin-models' || active === 'admin-billing') {
+      if (user.role !== 'admin') {
+        return <WorkbenchView search={search} onNavigate={handleNavigate} />;
+      }
+      return (
+        <SystemAdminView
+          active={active}
+          currentUserId={user.id}
+          onNavigate={handleNavigate}
+        />
+      );
+    }
     return <ApiKeysView />;
   };
 

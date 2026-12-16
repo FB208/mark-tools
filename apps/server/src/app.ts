@@ -12,6 +12,9 @@ import { apiKeyRoutes } from './modules/api-keys/routes';
 import { adminUserRoutes } from './modules/users/routes';
 import { bwgRoutes } from './modules/bwg/routes';
 import { adminPointsRoutes, pointsRoutes } from './modules/points/routes';
+import { adminAiTestRoutes } from './modules/ai-test/routes';
+import { humanizeApiRoutes, humanizeWebRoutes } from './modules/humanize/routes';
+import { mcpRoutes } from './modules/mcp/routes';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 
@@ -40,6 +43,10 @@ export function createApp(): Hono {
   app.route('/api/bwg', bwgRoutes);
   app.route('/api/points', pointsRoutes);
   app.route('/api/admin/points', adminPointsRoutes);
+  app.route('/api/admin/ai-test', adminAiTestRoutes);
+  app.route('/api/humanize', humanizeWebRoutes);
+  app.route('/api/v1/humanize', humanizeApiRoutes);
+  app.route('/api/mcp', mcpRoutes);
 
   // 未命中的 API 返回统一 404
   app.all('/api/*', (c) => c.json({ error: '接口不存在' }, 404));
